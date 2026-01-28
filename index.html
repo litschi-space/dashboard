@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LITSCHI.SPACE Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --card-bg: white;
+            --card-text: #333;
+            --card-title: #2d3748;
+            --card-description: #718096;
+            --card-url: #667eea;
+            --header-text: white;
+            --footer-text: white;
+        }
+
+        body.dark-mode {
+            --bg-gradient-start: #1a202c;
+            --bg-gradient-end: #2d3748;
+            --card-bg: #2d3748;
+            --card-text: #e2e8f0;
+            --card-title: #f7fafc;
+            --card-description: #cbd5e0;
+            --card-url: #90cdf4;
+            --header-text: white;
+            --footer-text: white;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            color: var(--header-text);
+            position: relative;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 30px;
+            text-decoration: none;
+            color: var(--card-text);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.2);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--card-title);
+        }
+
+        .card-description {
+            font-size: 0.95rem;
+            color: var(--card-description);
+            line-height: 1.5;
+        }
+
+        .card-url {
+            font-size: 0.85rem;
+            color: var(--card-url);
+            margin-top: 10px;
+            display: block;
+            font-family: 'Courier New', monospace;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--footer-text);
+            padding: 20px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <button class="theme-toggle" onclick="toggleTheme()" aria-label="Theme umschalten">
+                <span id="theme-icon">🌙</span>
+            </button>
+            <h1>LITSCHI.SPACE</h1>
+            <p class="subtitle">opensource Tools & Services</p>
+        </header>
+
+        <div class="grid">
+            <a href="https://pdf.litschi.space" class="card">
+                <span class="icon">📄</span>
+                <h2 class="card-title">BentoPDF</h2>
+                <p class="card-description">PDF-Dateien bearbeiten, zusammenführen, teilen und konvertieren</p>
+                <span class="card-url">pdf.litschi.space</span>
+            </a>
+
+            <a href="https://tools.litschi.space" class="card">
+                <span class="icon">🛠️</span>
+                <h2 class="card-title">IT-Tools</h2>
+                <p class="card-description">Sammlung nützlicher Entwickler- und IT-Werkzeuge für den Alltag</p>
+                <span class="card-url">tools.litschi.space</span>
+            </a>
+
+            <a href="https://ntfy.litschi.space" class="card">
+                <span class="icon">🔔</span>
+                <h2 class="card-title">ntfy</h2>
+                <p class="card-description">Push-Benachrichtigungen direkt an dein Smartphone oder Desktop. (Probiere mal das Thema 'piep')</p>
+                <span class="card-url">ntfy.litschi.space</span>
+            </a>
+
+            <a href="https://piep.litschi.space" class="card">
+                <span class="icon">🐦</span>
+                <h2 class="card-title">Birdnet-Pi</h2>
+                <p class="card-description">Vogelstimmen erkennen und dokumentieren mit KI-Unterstützung</p>
+                <span class="card-url">piep.litschi.space</span>
+            </a>
+
+            <a href="https://file.litschi.space" class="card">
+                <span class="icon">📦</span>
+                <h2 class="card-title">Sharry</h2>
+                <p class="card-description">Dateien sicher teilen und hochladen mit Ablaufdatum</p>
+                <span class="card-url">file.litschi.space</span>
+            </a>
+
+            <a href="https://urlaub.litschi.space" class="card">
+                <span class="icon">🏖️</span>
+                <h2 class="card-title">Urlaubs-Countdown</h2>
+                <p class="card-description">Wie viele Tage noch bis zum wohlverdienten Urlaub?</p>
+                <span class="card-url">urlaub.litschi.space</span>
+            </a>
+            
+            <a href="https://litschi.space/lamp-control.html" class="card">
+                <span class="icon">💡️</span>
+                <h2 class="card-title">steuerbares Licht</h2>
+                <p class="card-description">Ändere meine Schreibtischlampe</p>
+                <span class="card-url">litschi.space</span>
+            </a>
+            
+        </div>
+
+        <footer>
+            <p>Alle Services gehostet mit ❤️ im litschi.space</p>
+        </footer>
+    </div>
+
+    <script>
+        // Theme aus localStorage laden oder System-Präferenz verwenden
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+        }
+
+        // Theme umschalten
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                icon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                icon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Theme beim Laden der Seite setzen
+        loadTheme();
+    </script>
+</body>
+</html>
