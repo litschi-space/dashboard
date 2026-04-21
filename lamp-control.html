@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lampensteuerung</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Work+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-red: #FF3B3B;
+            --color-blue: #4A90E2;
+            --color-green: #7ED321;
+            --color-orange: #FF9500;
+            --bg-dark: #0a0a0a;
+            --text-light: #f5f5f5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background gradient */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(255, 59, 59, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 50%, rgba(74, 144, 226, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 50% 80%, rgba(126, 211, 33, 0.15) 0%, transparent 50%);
+            animation: gradientShift 15s ease infinite;
+            z-index: 0;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { transform: translate(-10%, -10%) rotate(0deg); }
+            50% { transform: translate(-5%, -5%) rotate(5deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 3rem;
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff, #aaa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleFade 1s ease-out;
+            letter-spacing: -1px;
+        }
+
+        @keyframes titleFade {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            font-weight: 300;
+            color: rgba(245, 245, 245, 0.6);
+            margin-bottom: 3rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            animation: titleFade 1s ease-out 0.2s backwards;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .color-button {
+            position: relative;
+            padding: 0;
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            backdrop-filter: blur(10px);
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .color-button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--button-color);
+            opacity: 0.15;
+            transition: opacity 0.3s ease;
+            z-index: 0;
+        }
+
+        .color-button:hover::before {
+            opacity: 0.3;
+        }
+
+        .color-button::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(135deg, var(--button-color), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            border-radius: 20px;
+            z-index: -1;
+        }
+
+        .color-button:hover::after {
+            opacity: 0.5;
+        }
+
+        .color-button:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .color-button:active {
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .color-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--button-color);
+            box-shadow: 0 8px 30px var(--button-color);
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s ease;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .color-button:hover .color-icon {
+            box-shadow: 0 12px 50px var(--button-color);
+            animation: none;
+        }
+
+        .color-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-light);
+            position: relative;
+            z-index: 1;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .color-button[data-color="red"] {
+            --button-color: var(--color-red);
+            animation: fadeInUp 0.6s ease-out 0.1s backwards;
+        }
+
+        .color-button[data-color="blue"] {
+            --button-color: var(--color-blue);
+            animation: fadeInUp 0.6s ease-out 0.2s backwards;
+        }
+
+        .color-button[data-color="green"] {
+            --button-color: var(--color-green);
+            animation: fadeInUp 0.6s ease-out 0.3s backwards;
+        }
+
+        .color-button[data-color="orange"] {
+            --button-color: var(--color-orange);
+            animation: fadeInUp 0.6s ease-out 0.4s backwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            font-size: 0.9rem;
+            color: rgba(245, 245, 245, 0.7);
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .status.show {
+            opacity: 1;
+        }
+
+        .status.success {
+            color: var(--color-green);
+        }
+
+        .status.error {
+            color: var(--color-red);
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .color-grid {
+                gap: 1rem;
+            }
+
+            .container {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>steuerbares Licht</h1>
+        <div class="subtitle">Wähle eine Farbe und ändere damit meine Lampe!</div>
+        
+        <div class="color-grid">
+            <button class="color-button" data-color="red" onclick="setColor('red')">
+                <div class="color-icon"></div>
+                <span class="color-label">Rot</span>
+            </button>
+            
+            <button class="color-button" data-color="blue" onclick="setColor('blue')">
+                <div class="color-icon"></div>
+                <span class="color-label">Blau</span>
+            </button>
+            
+            <button class="color-button" data-color="green" onclick="setColor('green')">
+                <div class="color-icon"></div>
+                <span class="color-label">Grün</span>
+            </button>
+            
+            <button class="color-button" data-color="orange" onclick="setColor('orange')">
+                <div class="color-icon"></div>
+                <span class="color-label">Orange</span>
+            </button>
+        </div>
+        
+        <div class="status" id="status"></div>
+        <footer>Mit ❤️ gehostet in Oldenburg · LITSCHI.SPACE<br><a href="https://litschi.space/Impressum.html">Impressum</a></footer>
+    </div>
+
+    <script>
+        const webhooks = {
+            red: 'https://home.litschi.space/api/webhook/-JL_jppTHT9XnFJKeIxMITKZx',
+            blue: 'https://home.litschi.space/api/webhook/-kA9PtrN_jf1c0OsbiM0YWyCO',
+            green: 'https://home.litschi.space/api/webhook/-PZnqeH6biIh7NyQiA9TpqUlG',
+            orange: 'https://home.litschi.space/api/webhook/-DdmpVR8qt75VL4cP6SU7Wtyo'
+        };
+
+        const colorNames = {
+            red: 'Rot',
+            blue: 'Blau',
+            green: 'Grün',
+            orange: 'Orange'
+        };
+
+        function showStatus(message, type = '') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status show ' + type;
+            
+            setTimeout(() => {
+                status.classList.remove('show');
+            }, 3000);
+        }
+
+        async function setColor(color) {
+            const button = document.querySelector(`[data-color="${color}"]`);
+            button.style.pointerEvents = 'none';
+            
+            try {
+                showStatus(`Farbe wird auf ${colorNames[color]} gesetzt...`, '');
+                
+                const response = await fetch(webhooks[color], {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    showStatus(`✓ Lampe auf ${colorNames[color]} gesetzt!`, 'success');
+                } else {
+                    showStatus('⚠ Fehler beim Setzen der Farbe', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showStatus('⚠ Verbindungsfehler', 'error');
+            } finally {
+                setTimeout(() => {
+                    button.style.pointerEvents = 'auto';
+                }, 500);
+            }
+        }
+    </script>
+    
+</body>
+</html>

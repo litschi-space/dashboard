@@ -1,0 +1,580 @@
+ 
+<!--    __   _ __          __   _   ____                  -->
+<!--   / /  (_) /____ ____/ /  (_) / __/__  ___ ________  -->
+<!--  / /__/ / __(_-</ __/ _ \/ / _\ \/ _ \/ _ `/ __/ -_) -->
+<!-- /____/_/\__/___/\__/_//_/_(_)___/ .__/\_,_/\__/\__/  -->
+<!--                                /_/                   -->
+ 
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Urlaub Countdown</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #141210;
+      --amber:   #f5a623;
+      --text:    #e8e0d4;
+      --muted:   #6b6560;
+      --steel:   #2a2825;
+      --card:    #1e1c1a;
+      --card-lo: #161412;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Brick texture ── */
+    .bricks {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.04;
+      background-image:
+        repeating-linear-gradient(0deg, transparent 0px, transparent 29px, rgba(255,255,255,1) 29px, rgba(255,255,255,1) 30px),
+        repeating-linear-gradient(90deg, transparent 0px, transparent 59px, rgba(255,255,255,0.6) 59px, rgba(255,255,255,0.6) 60px);
+      background-size: 60px 30px;
+    }
+    .bricks::after {
+      content: ''; position: absolute; inset: 0;
+      background-image: repeating-linear-gradient(90deg, transparent 0px, transparent 59px, rgba(255,255,255,0.6) 59px, rgba(255,255,255,0.6) 60px);
+      background-size: 60px 60px;
+      background-position: 30px 30px;
+    }
+
+    /* ── Spotlight beams ── */
+    .spots { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+    .beam  { position: absolute; top: 0; pointer-events: none; }
+    .beam-inner { width: 100%; height: 100vh; }
+
+    .beam-a1 { left: 13%; width: 200px; }
+    .beam-a1 .beam-inner { clip-path: polygon(38% 0%,62% 0%,100% 100%,0% 100%); background: linear-gradient(180deg,rgba(245,166,35,.20) 0%,rgba(245,166,35,.04) 55%,transparent 100%); }
+
+    .beam-b  { left: 50%; transform: translateX(-50%); width: 240px; }
+    .beam-b  .beam-inner { clip-path: polygon(40% 0%,60% 0%,100% 100%,0% 100%); background: linear-gradient(180deg,rgba(138,180,204,.22) 0%,rgba(138,180,204,.05) 50%,transparent 100%); }
+
+    .beam-a2 { right: 13%; width: 200px; }
+    .beam-a2 .beam-inner { clip-path: polygon(38% 0%,62% 0%,100% 100%,0% 100%); background: linear-gradient(180deg,rgba(245,166,35,.20) 0%,rgba(245,166,35,.04) 55%,transparent 100%); }
+
+    /* ── Truss ── */
+    .truss-wrap { position: fixed; top: 0; left: 0; right: 0; z-index: 6; pointer-events: none; }
+
+    /* ── Stage floor ── */
+    .floor { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: linear-gradient(0deg,#0a0908,transparent); z-index: 2; }
+    .stage-edge {
+      position: fixed; bottom: 72px; left: 0; right: 0; height: 3px;
+      background: var(--steel); z-index: 3; box-shadow: 0 0 12px rgba(0,0,0,.8);
+    }
+    .stage-edge::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(245,166,35,.5) 30%, rgba(245,166,35,.7) 50%, rgba(245,166,35,.5) 70%, transparent);
+    }
+
+    /* ── Content ── */
+    .content {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      animation: appear 1.4s cubic-bezier(.16,1,.3,1) both;
+    }
+    @keyframes appear { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+    .kicker {
+      font-size: clamp(.58rem,1.4vw,.7rem); letter-spacing: .45em;
+      text-transform: uppercase; color: var(--amber); opacity: .75; margin-bottom: .8rem;
+    }
+    h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(4rem,12vw,9rem);
+      letter-spacing: .06em; line-height: .9;
+      text-align: center; margin-bottom: .15em;
+    }
+    h1 em { color: var(--amber); font-style: normal; display: block; }
+    .tagline {
+      font-size: clamp(.55rem,1.2vw,.66rem); letter-spacing: .4em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 3.2rem;
+    }
+
+    /* ══════════════════════════════════════
+       FLIP CLOCK — clean two-panel approach
+       Each card = top half + bottom half
+       On flip: CSS 3D rotation of a single
+       "flap" element. No z-index wars.
+    ══════════════════════════════════════ */
+    .clock {
+      display: flex; align-items: flex-start;
+      gap: clamp(.4rem,1.5vw,1rem);
+    }
+
+    .unit {
+      display: flex; flex-direction: column;
+      align-items: center; gap: .55rem;
+    }
+
+    /*
+      Card structure:
+      ┌──────────┐
+      │  .upper  │  ← always shows CURRENT number, top half visible
+      ├──────────┤
+      │  .lower  │  ← always shows CURRENT number, bottom half visible
+      └──────────┘
+      On change, two flaps animate:
+        .flap-top  → z-index above upper, shows OLD, rotates -90deg (fold down)
+        .flap-bot  → z-index above lower, shows NEW, starts at +90deg, rotates 0deg (unfold)
+      After animation both flaps are hidden (visibility:hidden).
+    */
+
+    .card {
+      position: relative;
+      width: clamp(64px,12.5vw,104px);
+      height: clamp(80px,15vw,128px);
+      perspective: 400px;
+    }
+
+    /* Static halves – always show current value */
+    .upper, .lower {
+      position: absolute; left: 0; right: 0; height: 50%;
+      overflow: hidden;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .upper {
+      top: 0; border-radius: 5px 5px 0 0;
+      background: var(--card);
+      border-bottom: 1.5px solid #0a0908;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    .lower {
+      bottom: 0; border-radius: 0 0 5px 5px;
+      background: var(--card-lo);
+      align-items: flex-start;
+    }
+    .upper .n { transform: translateY(50%); }
+    .lower .n { transform: translateY(-50%); }
+
+    .n {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem,8vw,6.4rem);
+      color: var(--text); line-height: 1;
+      display: block; user-select: none;
+    }
+
+    /* Gold seam */
+    .seam {
+      position: absolute; left: 0; right: 0;
+      top: calc(50% - 1px); height: 2px;
+      background: linear-gradient(90deg,transparent,rgba(245,166,35,.35),transparent);
+      z-index: 20; pointer-events: none;
+    }
+
+    /* Rivets */
+    .rv {
+      position: absolute; width: 5px; height: 5px;
+      border-radius: 50%; background: #3a3530;
+      border: 1px solid #4a4540; z-index: 21;
+    }
+    .rv.tl{top:4px;left:4px} .rv.tr{top:4px;right:4px}
+    .rv.bl{bottom:4px;left:4px} .rv.br{bottom:4px;right:4px}
+
+    /* Animated flaps – sit above the static halves during animation only */
+    .flap-top, .flap-bot {
+      position: absolute; left: 0; right: 0; height: 50%;
+      overflow: hidden;
+      display: flex; justify-content: center;
+      backface-visibility: hidden;
+      /* Hidden by default */
+      visibility: hidden;
+    }
+
+    .flap-top {
+      top: 0; border-radius: 5px 5px 0 0;
+      background: var(--card);
+      align-items: flex-end;
+      transform-origin: bottom center;
+      z-index: 15;
+      box-shadow: 0 4px 12px rgba(0,0,0,.5);
+    }
+    .flap-top .n { transform: translateY(50%); }
+
+    .flap-bot {
+      bottom: 0; border-radius: 0 0 5px 5px;
+      background: var(--card-lo);
+      align-items: flex-start;
+      transform-origin: top center;
+      transform: rotateX(90deg);
+      z-index: 15;
+    }
+    .flap-bot .n { transform: translateY(-50%); }
+
+    /* Running animations */
+    .flap-top.go { visibility: visible; animation: foldDown .28s ease-in forwards; }
+    .flap-bot.go { visibility: visible; animation: foldUp   .28s .22s ease-out forwards; }
+
+    @keyframes foldDown {
+      from { transform: rotateX(0deg);   }
+      to   { transform: rotateX(-90deg); }
+    }
+    @keyframes foldUp {
+      from { transform: rotateX(90deg); }
+      to   { transform: rotateX(0deg);  }
+    }
+
+    /* Separator dots */
+    .sep { display: flex; flex-direction: column; gap: clamp(5px,1vw,9px); align-self: center; padding-bottom: 1.6rem; }
+    .dot { width: clamp(4px,.8vw,7px); height: clamp(4px,.8vw,7px); border-radius: 50%; background: var(--amber); opacity: .45; box-shadow: 0 0 5px var(--amber); }
+
+    .unit-label { font-size: clamp(.48rem,1vw,.6rem); letter-spacing: .35em; text-transform: uppercase; color: var(--muted); }
+
+    .info { margin-top: 3rem; font-size: clamp(.55rem,1.2vw,.64rem); letter-spacing: .4em; text-transform: uppercase; color: var(--muted); opacity: .4; text-align: center; }
+
+    .arrived { display: none; font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem,10vw,7rem); letter-spacing: .08em; color: var(--amber); text-align: center; animation: glow 2s ease-in-out infinite; }
+    @keyframes glow { 0%,100%{text-shadow:0 0 30px rgba(245,166,35,.4)} 50%{text-shadow:0 0 80px rgba(245,166,35,.8)} }
+  </style>
+</head>
+<body>
+
+<div class="bricks"></div>
+
+<div class="spots">
+  <div class="beam beam-a1"><div class="beam-inner"></div></div>
+  <div class="beam beam-b"><div class="beam-inner"></div></div>
+  <div class="beam beam-a2"><div class="beam-inner"></div></div>
+</div>
+
+<!-- TRUSS SVG -->
+<div class="truss-wrap">
+<svg viewBox="0 0 1200 125" xmlns="http://www.w3.org/2000/svg" width="100%" height="125" preserveAspectRatio="xMidYMin slice">
+  <defs>
+    <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#5a5550"/>
+      <stop offset="50%" stop-color="#3a3530"/>
+      <stop offset="100%" stop-color="#252220"/>
+    </linearGradient>
+    <radialGradient id="sAmber" cx="50%" cy="10%" r="90%">
+      <stop offset="0%"  stop-color="#f5a623" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#c47d10" stop-opacity=".6"/>
+    </radialGradient>
+    <radialGradient id="sBlue" cx="50%" cy="10%" r="90%">
+      <stop offset="0%"  stop-color="#8ab4cc" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#5a8fa8" stop-opacity=".6"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Top rail -->
+  <rect x="0" y="14" width="1200" height="12" fill="url(#mg)" rx="1"/>
+  <!-- Bottom rail -->
+  <rect x="0" y="52" width="1200" height="12" fill="url(#mg)" rx="1"/>
+
+  <!-- Diagonals -->
+  <g stroke="#333028" stroke-width="2" fill="none">
+    <!-- forward diagonals -->
+    <line x1="0"    y1="14" x2="40"   y2="64"/><line x1="40"   y1="14" x2="80"   y2="64"/>
+    <line x1="80"   y1="14" x2="120"  y2="64"/><line x1="120"  y1="14" x2="160"  y2="64"/>
+    <line x1="160"  y1="14" x2="200"  y2="64"/><line x1="200"  y1="14" x2="240"  y2="64"/>
+    <line x1="240"  y1="14" x2="280"  y2="64"/><line x1="280"  y1="14" x2="320"  y2="64"/>
+    <line x1="320"  y1="14" x2="360"  y2="64"/><line x1="360"  y1="14" x2="400"  y2="64"/>
+    <line x1="400"  y1="14" x2="440"  y2="64"/><line x1="440"  y1="14" x2="480"  y2="64"/>
+    <line x1="480"  y1="14" x2="520"  y2="64"/><line x1="520"  y1="14" x2="560"  y2="64"/>
+    <line x1="560"  y1="14" x2="600"  y2="64"/><line x1="600"  y1="14" x2="640"  y2="64"/>
+    <line x1="640"  y1="14" x2="680"  y2="64"/><line x1="680"  y1="14" x2="720"  y2="64"/>
+    <line x1="720"  y1="14" x2="760"  y2="64"/><line x1="760"  y1="14" x2="800"  y2="64"/>
+    <line x1="800"  y1="14" x2="840"  y2="64"/><line x1="840"  y1="14" x2="880"  y2="64"/>
+    <line x1="880"  y1="14" x2="920"  y2="64"/><line x1="920"  y1="14" x2="960"  y2="64"/>
+    <line x1="960"  y1="14" x2="1000" y2="64"/><line x1="1000" y1="14" x2="1040" y2="64"/>
+    <line x1="1040" y1="14" x2="1080" y2="64"/><line x1="1080" y1="14" x2="1120" y2="64"/>
+    <line x1="1120" y1="14" x2="1160" y2="64"/><line x1="1160" y1="14" x2="1200" y2="64"/>
+    <!-- back diagonals -->
+    <line x1="40"   y1="14" x2="0"    y2="64"/><line x1="80"   y1="14" x2="40"   y2="64"/>
+    <line x1="120"  y1="14" x2="80"   y2="64"/><line x1="160"  y1="14" x2="120"  y2="64"/>
+    <line x1="200"  y1="14" x2="160"  y2="64"/><line x1="240"  y1="14" x2="200"  y2="64"/>
+    <line x1="280"  y1="14" x2="240"  y2="64"/><line x1="320"  y1="14" x2="280"  y2="64"/>
+    <line x1="360"  y1="14" x2="320"  y2="64"/><line x1="400"  y1="14" x2="360"  y2="64"/>
+    <line x1="440"  y1="14" x2="400"  y2="64"/><line x1="480"  y1="14" x2="440"  y2="64"/>
+    <line x1="520"  y1="14" x2="480"  y2="64"/><line x1="560"  y1="14" x2="520"  y2="64"/>
+    <line x1="600"  y1="14" x2="560"  y2="64"/><line x1="640"  y1="14" x2="600"  y2="64"/>
+    <line x1="680"  y1="14" x2="640"  y2="64"/><line x1="720"  y1="14" x2="680"  y2="64"/>
+    <line x1="760"  y1="14" x2="720"  y2="64"/><line x1="800"  y1="14" x2="760"  y2="64"/>
+    <line x1="840"  y1="14" x2="800"  y2="64"/><line x1="880"  y1="14" x2="840"  y2="64"/>
+    <line x1="920"  y1="14" x2="880"  y2="64"/><line x1="960"  y1="14" x2="920"  y2="64"/>
+    <line x1="1000" y1="14" x2="960"  y2="64"/><line x1="1040" y1="14" x2="1000" y2="64"/>
+    <line x1="1080" y1="14" x2="1040" y2="64"/><line x1="1120" y1="14" x2="1080" y2="64"/>
+    <line x1="1160" y1="14" x2="1120" y2="64"/><line x1="1200" y1="14" x2="1160" y2="64"/>
+  </g>
+
+  <!-- Rivet dots -->
+  <g fill="#4a4540" opacity=".8">
+    <circle cx="80"   cy="14" r="2.5"/><circle cx="160"  cy="14" r="2.5"/>
+    <circle cx="240"  cy="14" r="2.5"/><circle cx="320"  cy="14" r="2.5"/>
+    <circle cx="400"  cy="14" r="2.5"/><circle cx="480"  cy="14" r="2.5"/>
+    <circle cx="560"  cy="14" r="2.5"/><circle cx="640"  cy="14" r="2.5"/>
+    <circle cx="720"  cy="14" r="2.5"/><circle cx="800"  cy="14" r="2.5"/>
+    <circle cx="880"  cy="14" r="2.5"/><circle cx="960"  cy="14" r="2.5"/>
+    <circle cx="1040" cy="14" r="2.5"/><circle cx="1120" cy="14" r="2.5"/>
+    <circle cx="80"   cy="64" r="2.5"/><circle cx="240"  cy="64" r="2.5"/>
+    <circle cx="400"  cy="64" r="2.5"/><circle cx="560"  cy="64" r="2.5"/>
+    <circle cx="720"  cy="64" r="2.5"/><circle cx="880"  cy="64" r="2.5"/>
+    <circle cx="1040" cy="64" r="2.5"/><circle cx="1120" cy="64" r="2.5"/>
+  </g>
+
+  <!-- Drop cables -->
+  <g stroke="#282420" stroke-width="2" opacity=".9">
+    <line x1="180"  y1="0" x2="180"  y2="14"/>
+    <line x1="340"  y1="0" x2="340"  y2="14"/>
+    <line x1="600"  y1="0" x2="600"  y2="14"/>
+    <line x1="860"  y1="0" x2="860"  y2="14"/>
+    <line x1="1020" y1="0" x2="1020" y2="14"/>
+  </g>
+  <!-- Stem from bottom rail to fixtures -->
+  <g stroke="#2e2c28" stroke-width="3">
+    <line x1="180"  y1="64" x2="180"  y2="88"/>
+    <line x1="600"  y1="64" x2="600"  y2="88"/>
+    <line x1="1020" y1="64" x2="1020" y2="88"/>
+    <line x1="370"  y1="64" x2="358"  y2="83"/>
+    <line x1="830"  y1="64" x2="842"  y2="83"/>
+  </g>
+
+  <!-- Spotlight: Amber Left -->
+  <g transform="translate(180,88) rotate(14)">
+    <rect x="-12" y="0" width="24" height="28" rx="3" fill="#262220" stroke="#484440" stroke-width="1"/>
+    <rect x="-9" y="3" width="18" height="3" rx="1" fill="#363230"/>
+    <rect x="-9" y="9" width="18" height="3" rx="1" fill="#363230"/>
+    <ellipse cx="0" cy="28" rx="12" ry="4.5" fill="#161412" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="28" rx="6" ry="2.5" fill="url(#sAmber)">
+      <animate attributeName="opacity" values=".8;1;.8" dur="3s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- Spotlight: Blue Centre -->
+  <g transform="translate(600,88)">
+    <rect x="-13" y="0" width="26" height="30" rx="3" fill="#262220" stroke="#484440" stroke-width="1"/>
+    <rect x="-10" y="3" width="20" height="3" rx="1" fill="#363230"/>
+    <rect x="-10" y="9" width="20" height="3" rx="1" fill="#363230"/>
+    <ellipse cx="0" cy="30" rx="13" ry="5" fill="#161412" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="30" rx="7" ry="3" fill="url(#sBlue)">
+      <animate attributeName="opacity" values=".7;1;.7" dur="4s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- Spotlight: Amber Right -->
+  <g transform="translate(1020,88) rotate(-14)">
+    <rect x="-12" y="0" width="24" height="28" rx="3" fill="#262220" stroke="#484440" stroke-width="1"/>
+    <rect x="-9" y="3" width="18" height="3" rx="1" fill="#363230"/>
+    <rect x="-9" y="9" width="18" height="3" rx="1" fill="#363230"/>
+    <ellipse cx="0" cy="28" rx="12" ry="4.5" fill="#161412" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="28" rx="6" ry="2.5" fill="url(#sAmber)">
+      <animate attributeName="opacity" values=".9;.65;.9" dur="2.5s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- Small spot L -->
+  <g transform="translate(358,83) rotate(22)">
+    <rect x="-9" y="0" width="18" height="22" rx="2" fill="#262220" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="22" rx="9" ry="3.5" fill="#161412" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="22" rx="4.5" ry="2" fill="url(#sAmber)" opacity=".65"/>
+  </g>
+
+  <!-- Small spot R -->
+  <g transform="translate(842,83) rotate(-22)">
+    <rect x="-9" y="0" width="18" height="22" rx="2" fill="#262220" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="22" rx="9" ry="3.5" fill="#161412" stroke="#484440" stroke-width="1"/>
+    <ellipse cx="0" cy="22" rx="4.5" ry="2" fill="url(#sAmber)" opacity=".65"/>
+  </g>
+</svg>
+</div>
+
+<div class="floor"></div>
+<div class="stage-edge"></div>
+
+<!-- ══ CONTENT ══ -->
+<div class="content">
+  <p class="kicker">Countdown bis zur Spielzeitpause</p>
+  <h1>URLAUB<em>2026</em></h1>
+  <p class="tagline">07. Juli · 16:00 Uhr · Vorhang zu</p>
+
+  <div class="clock" id="clock">
+
+    <!-- TAGE -->
+    <div class="unit">
+      <div class="card" id="c-d">
+        <div class="upper"><span class="n" id="d-static-top">0</span></div>
+        <div class="lower"><span class="n" id="d-static-bot">0</span></div>
+        <div class="flap-top" id="d-ft"><span class="n" id="d-ft-n">0</span></div>
+        <div class="flap-bot" id="d-fb"><span class="n" id="d-fb-n">0</span></div>
+        <div class="seam"></div>
+        <div class="rv tl"></div><div class="rv tr"></div>
+        <div class="rv bl"></div><div class="rv br"></div>
+      </div>
+      <span class="unit-label">Tage</span>
+    </div>
+
+    <div class="sep"><div class="dot"></div><div class="dot"></div></div>
+
+    <!-- STUNDEN -->
+    <div class="unit">
+      <div class="card" id="c-h">
+        <div class="upper"><span class="n" id="h-static-top">0</span></div>
+        <div class="lower"><span class="n" id="h-static-bot">0</span></div>
+        <div class="flap-top" id="h-ft"><span class="n" id="h-ft-n">0</span></div>
+        <div class="flap-bot" id="h-fb"><span class="n" id="h-fb-n">0</span></div>
+        <div class="seam"></div>
+        <div class="rv tl"></div><div class="rv tr"></div>
+        <div class="rv bl"></div><div class="rv br"></div>
+      </div>
+      <span class="unit-label">Stunden</span>
+    </div>
+
+    <div class="sep"><div class="dot"></div><div class="dot"></div></div>
+
+    <!-- MINUTEN -->
+    <div class="unit">
+      <div class="card" id="c-m">
+        <div class="upper"><span class="n" id="m-static-top">0</span></div>
+        <div class="lower"><span class="n" id="m-static-bot">0</span></div>
+        <div class="flap-top" id="m-ft"><span class="n" id="m-ft-n">0</span></div>
+        <div class="flap-bot" id="m-fb"><span class="n" id="m-fb-n">0</span></div>
+        <div class="seam"></div>
+        <div class="rv tl"></div><div class="rv tr"></div>
+        <div class="rv bl"></div><div class="rv br"></div>
+      </div>
+      <span class="unit-label">Minuten</span>
+    </div>
+
+    <div class="sep"><div class="dot"></div><div class="dot"></div></div>
+
+    <!-- SEKUNDEN -->
+    <div class="unit">
+      <div class="card" id="c-s">
+        <div class="upper"><span class="n" id="s-static-top">0</span></div>
+        <div class="lower"><span class="n" id="s-static-bot">0</span></div>
+        <div class="flap-top" id="s-ft"><span class="n" id="s-ft-n">0</span></div>
+        <div class="flap-bot" id="s-fb"><span class="n" id="s-fb-n">0</span></div>
+        <div class="seam"></div>
+        <div class="rv tl"></div><div class="rv tr"></div>
+        <div class="rv bl"></div><div class="rv br"></div>
+      </div>
+      <span class="unit-label">Sekunden</span>
+    </div>
+
+  </div><!-- /clock -->
+
+  <div class="arrived" id="arrived">SHOWTIME!</div>
+  <p class="info" id="infoLine">Mit ❤️ gehostet in Oldenburg · LITSCHI.SPACE ·  </p><a href="https://litschi.space/Impressum.html">Impressum</a>
+</div>
+
+<script>
+  const TARGET = new Date('2026-07-07T16:00:00');
+  const pad = n => String(n).padStart(2, '0');
+
+  // Per-unit state
+  const units = {
+    d: { cur: null },
+    h: { cur: null },
+    m: { cur: null },
+    s: { cur: null },
+  };
+
+  function doFlip(id, newStr) {
+    const u = units[id];
+    const oldStr = u.cur;
+    u.cur = newStr;
+
+    const staticTop = document.getElementById(`${id}-static-top`);
+    const staticBot = document.getElementById(`${id}-static-bot`);
+    const ftN = document.getElementById(`${id}-ft-n`);
+    const fbN = document.getElementById(`${id}-fb-n`);
+    const ft  = document.getElementById(`${id}-ft`);
+    const fb  = document.getElementById(`${id}-fb`);
+
+    // Static top stays on OLD value – top flap (showing OLD) folds over it
+    // Static bot stays on OLD value too – switches to NEW only when top flap
+    // has fully folded away (at ~280ms), right as the bottom flap starts rising
+    staticTop.textContent = oldStr;
+    staticBot.textContent = oldStr;
+
+    // Top flap shows OLD and folds down
+    ftN.textContent = oldStr;
+    // Bottom flap shows NEW and rises up
+    fbN.textContent = newStr;
+
+    // Reset animations
+    ft.classList.remove('go');
+    fb.classList.remove('go');
+    void ft.offsetWidth; // force reflow
+
+    ft.classList.add('go');
+    fb.classList.add('go');
+
+    // At the moment the top flap has fully folded away (280ms = foldDown duration)
+    // switch the static panels to the new value, then let bottom flap rise over them
+    setTimeout(() => {
+      staticTop.textContent = newStr;
+      staticBot.textContent = newStr;
+    }, 280);
+
+    // After both animations finish, hide flaps
+    setTimeout(() => {
+      ft.classList.remove('go');
+      fb.classList.remove('go');
+    }, 280 + 220 + 40); // foldDown + foldUp + small buffer
+  }
+
+  function tick() {
+    const now  = new Date();
+    const diff = TARGET - now;
+
+    if (diff <= 0) {
+      document.getElementById('clock').style.display   = 'none';
+      document.getElementById('arrived').style.display = 'block';
+      document.getElementById('infoLine').style.display = 'none';
+      return;
+    }
+
+    const totalSec = Math.floor(diff / 1000);
+    const s = totalSec % 60;
+    const m = Math.floor(totalSec / 60) % 60;
+    const h = Math.floor(totalSec / 3600) % 24;
+    const d = Math.floor(totalSec / 86400);
+
+    const vals = { d, h, m, s };
+
+    for (const [id, val] of Object.entries(vals)) {
+      const str = pad(val);
+      if (units[id].cur !== str) {
+        doFlip(id, str);
+      }
+    }
+  }
+
+  // Init without animation
+  const initDiff = TARGET - new Date();
+  if (initDiff > 0) {
+    const ts = Math.floor(initDiff / 1000);
+    units.d.cur = pad(Math.floor(ts / 86400));
+    units.h.cur = pad(Math.floor(ts / 3600) % 24);
+    units.m.cur = pad(Math.floor(ts / 60) % 60);
+    units.s.cur = pad(ts % 60);
+
+    for (const id of ['d','h','m','s']) {
+      document.getElementById(`${id}-static-top`).textContent = units[id].cur;
+      document.getElementById(`${id}-static-bot`).textContent = units[id].cur;
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug melden -- litschi.space</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: #0d0d0d;
+            color: #c8c8c8;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 2rem 1.5rem 1.5rem;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+
+        .ascii-logo {
+            color: #e0e0e0;
+            font-size: 0.8rem;
+            line-height: 1.2;
+            white-space: pre;
+            display: inline-block;
+        }
+
+        main {
+            flex: 1;
+            max-width: 640px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            border: 1px solid #333;
+            padding: 1.5rem;
+        }
+
+        .card-title {
+            color: #888;
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #222;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 0.35rem;
+            letter-spacing: 0.08em;
+        }
+
+        label .optional { color: #444; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            background: #111;
+            border: 1px solid #333;
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input[type="text"]:focus, textarea:focus { border-color: #666; }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 0.7rem;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            border: 1px solid #555;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        button[type="submit"]:hover { background: #252525; border-color: #888; }
+        button[type="submit"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .alert {
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.85rem;
+            border: 1px solid;
+            display: none;
+        }
+
+        .alert.visible { display: block; }
+
+        .alert-success { border-color: #2d5a2d; color: #6abf6a; background: #0d1a0d; }
+        .alert-error   { border-color: #5a2d2d; color: #bf6a6a; background: #1a0d0d; }
+
+        footer {
+            text-align: center;
+            padding: 1.25rem;
+            font-size: 0.75rem;
+            color: #333;
+            border-top: 1px solid #1a1a1a;
+        }
+
+        footer a { color: #444; text-decoration: none; }
+        footer a:hover { color: #666; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="ascii-logo">
+.----------------------------------------.
+|                                        |
+|   [ litschi.space  //  bug report ]    |
+|                                        |
+'----------------------------------------'</div>
+    </header>
+
+    <main>
+        <div class="card">
+            <div class="card-title">&gt; neuen report einreichen</div>
+
+            <div id="alert-success" class="alert alert-success">
+                [OK] Report gesendet. Danke fuer die Meldung.
+            </div>
+            <div id="alert-error" class="alert alert-error">
+                [ERR] <span id="error-msg"></span> -- Bitte erneut versuchen.
+            </div>
+
+            <form id="report-form">
+                <div class="form-group">
+                    <label for="page">SEITE / URL <span class="optional">(wo ist das Problem aufgetreten?)</span></label>
+                    <input type="text" id="page" name="page" required placeholder="z.B. litschi.space">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">BESCHREIBUNG <span class="optional">(was ist passiert?)</span></label>
+                    <textarea id="description" name="description" required
+                        placeholder="Beschreibe das Problem so genau wie moeglich ..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="contact">KONTAKT <span class="optional">(optional, fuer Rueckfragen)</span></label>
+                    <input type="text" id="contact" name="contact" placeholder="max@beispiel.de">
+                </div>
+
+                <button type="submit" id="submit-btn">[ REPORT SENDEN ]</button>
+            </form>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2026 litschi.space &nbsp;|&nbsp;
+        <a href="https://litschi.space/Impressum.html">impressum</a>
+    </footer>
+
+    <script>
+        const NTFY_URL = "https://ntfy.litschi.space/bug_reports";
+
+        const prefilledPage = new URLSearchParams(window.location.search).get("page");
+        if (prefilledPage) {
+            document.getElementById("page").value = prefilledPage;
+        }
+
+        document.getElementById("report-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const page        = document.getElementById("page").value.trim();
+            const description = document.getElementById("description").value.trim();
+            const contact     = document.getElementById("contact").value.trim();
+
+            const successEl = document.getElementById("alert-success");
+            const errorEl   = document.getElementById("alert-error");
+            const errorMsg  = document.getElementById("error-msg");
+            const submitBtn = document.getElementById("submit-btn");
+
+            successEl.classList.remove("visible");
+            errorEl.classList.remove("visible");
+            submitBtn.disabled = true;
+            submitBtn.textContent = "[ SENDE ... ]";
+
+            const body = [`Seite: ${page}`, "", description, ...(contact ? ["", `Kontakt: ${contact}`] : [])].join("\n");
+
+            try {
+                const resp = await fetch(NTFY_URL, {
+                    method: "POST",
+                    body: body,
+                    headers: {
+                        "Title":        `Bug: ${page}`,
+                        "Priority":     "default",
+                        "Tags":         "bug",
+                        "Content-Type": "text/plain; charset=utf-8",
+                    },
+                });
+
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+                successEl.classList.add("visible");
+                document.getElementById("report-form").reset();
+            } catch (err) {
+                errorMsg.textContent = err.message;
+                errorEl.classList.add("visible");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "[ REPORT SENDEN ]";
+            }
+        });
+    </script>
+</body>
+</html>
